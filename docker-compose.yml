@@ -1,0 +1,25 @@
+services:
+  app:
+    build: .
+    image: sooryananda/catsdogs:v1
+    ports:
+      - "3000:3000"
+    environment:
+      - MONGO_URL=mongodb://mongo:27017
+    depends_on:
+      - mongo
+    networks:
+      - catsdogs-net
+
+  mongo:
+    image: mongo:7
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - catsdogs-net
+
+networks:
+  catsdogs-net:
+
+volumes:
+  mongo-data:
