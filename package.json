@@ -1,6 +1,6 @@
 {
   "name": "cats-vs-dogs",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Simple Cats vs Dogs voting app",
   "main": "server.js",
   "scripts": {

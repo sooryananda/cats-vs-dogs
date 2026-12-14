@@ -1,0 +1,28 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catsdogs
+  labels:
+    app: catsdogs
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: catsdogs
+  template:
+    metadata:
+      labels:
+        app: catsdogs
+    spec:
+      containers:
+      - name: catsdogs
+        image: sooryananda/catsdogs:v1
+        ports:
+        - containerPort: 3000
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 250m
+            memory: 256Mi

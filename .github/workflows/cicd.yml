@@ -1,0 +1,79 @@
+name: CI-CD Pipeline
+
+on:
+  push:
+    branches: [ main ]
+
+env:
+  IMAGE: sooryananda/catsdogs
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies and check build
+        run: |
+          npm install
+          npm run build
+      - name: Build Docker image
+        run: docker build -t ${{ env.IMAGE }}:build-check .
+
+  test:
+    name: Test
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run automated tests
+        run: |
+          npm install
+          npm test
+
+  publish:
+    name: Publish image
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:v${{ github.run_number }}
+            ${{ env.IMAGE }}:latest
+
+  deploy:
+    name: Deploy to Kubernetes
+    needs: publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create a test Kubernetes cluster
+        uses: helm/kind-action@v1
+      - name: Deploy the new image
+        run: |
+          kubectl apply -f k8s/deployment.yaml -f k8s/service.yaml
+          kubectl set image deployment/catsdogs catsdogs=${{ env.IMAGE }}:v${{ github.run_number }}
+          kubectl rollout status deployment/catsdogs --timeout=180s
+          kubectl get deployments
+          kubectl get pods
+      - name: Check the app is reachable
+        run: |
+          kubectl port-forward svc/catsdogs 8080:80 &
+          sleep 5
+          curl -f http://localhost:8080/health
